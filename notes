@@ -1,0 +1,145 @@
+========================================================
+MICROSERVICES CONFIG SUMMARY (ECOM-MS-APP)
+========================================================
+
+1) SERVICES + PORTS + DATABASES
+--------------------------------------------------------
+- customer-service
+  - port: 8082
+  - database: H2
+  - db name: customerdb
+
+- inventory-service
+  - port: 8084
+  - database: H2
+  - db name: inventorydb
+
+- gateway-service
+  - port: 8888
+
+- eureka-service
+  - port: 8761
+
+
+2) TEMPORARY SETTINGS (NO EUREKA / NO CONFIG SERVER YET)
+--------------------------------------------------------
+We currently do NOT have:
+- Eureka service discovery
+- Spring Cloud Config server
+
+So we disable them:
+
+spring.cloud.discovery.enabled=false
+spring.cloud.config.enabled=false
+
+Expose actuator endpoints for monitoring + future refresh:
+management.endpoints.web.exposure.include=health,refresh
+
+
+3) DEPENDENCIES (WHEN WE ENABLE SERVICE DISCOVERY + CONFIG LATER)
+--------------------------------------------------------
+
+3.1) customer-service + inventory-service dependencies:
+- spring-cloud-starter-config
+  (Config Client: later it will read configs from config-service)
+- spring-cloud-starter-netflix-eureka-client
+  (Registers the service in Eureka registry)
+
+3.2) gateway-service dependencies:
+- spring-cloud-starter-gateway (REACTIVE / WEBFLUX)
+- spring-cloud-starter-netflix-eureka-client
+- spring-boot-starter-actuator
+
+When services register in Eureka:
+- Gateway will discover them automatically
+- Gateway can forward requests using service names
+- Gateway can load balance if multiple instances exist
+
+3.3) eureka-service dependencies:
+- spring-cloud-starter-netflix-eureka-server
+- spring-boot-starter-actuator
+
+Eureka main class:
+- add @EnableEurekaServer
+
+Eureka server configuration:
+eureka.client.fetch-registry=false
+eureka.client.register-with-eureka=false
+(Eureka should NOT register itself as a client)
+
+
+4) GATEWAY ROUTES (WITHOUT EUREKA)
+--------------------------------------------------------
+Use direct URLs:
+
+IMPORTANT NOTE:
+- THE "P" IN "Path" MUST BE UPPERCASE (Path), OTHERWISE IT WILL FAIL
+
+application.yml example:
+
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: r1
+          uri: http://localhost:8082
+          predicates:
+            - Path=/customers/**
+        - id: r2
+          uri: http://localhost:8084
+          predicates:
+            - Path=/products/**
+
+Gateway test examples:
+- http://localhost:8888/products
+  (8888 is gateway port => gateway forwards to inventory-service)
+
+
+5) GATEWAY ROUTES (WITH EUREKA) - RECOMMENDED LATER
+--------------------------------------------------------
+Once Eureka is running and services register successfully:
+
+Replace:
+- http://localhost:8082
+- http://localhost:8084
+
+With:
+- lb://customer-service
+- lb://inventory-service
+
+Because:
+- Gateway discovers services through Eureka
+- Gateway load balances requests if multiple instances exist
+
+application.yml example:
+
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: r1
+          uri: lb://customer-service
+          predicates:
+            - Path=/customers/**
+        - id: r2
+          uri: lb://inventory-service
+          predicates:
+            - Path=/products/**
+
+gateway give the name to eureka and get the addresse than forward the request to the right service
+the gatway is gonna play 2 roles:
+- service discovery client (to discover services in Eureka)
+- API gateway (to route requests to services)
+- act like a load balancer (if multiple instances of a service exist, it can distribute requests among them)
+- how to make the routing dynamic? (without hardcoding URLs)
+
+@Bean
+    DiscoveryClientRouteDefinitionLocator discoveryClientRouteDefinitionLocator(ReactiveDiscoveryClient rdc, DiscoveryLocatorProperties dlp) {
+        return new DiscoveryClientRouteDefinitionLocator(rdc,dlp);
+    }
+
+    no need to define routes in application.yml, it will automatically discover services registered in Eureka and create routes based on service names and path patterns.
+
+========================================================
+END
+========================================================
