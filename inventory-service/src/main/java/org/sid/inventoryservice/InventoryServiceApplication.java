@@ -20,7 +20,7 @@ public class InventoryServiceApplication {
     CommandLineRunner init(ProductRepository productRepository) {
         return args -> {
 
-            List.of("Hassan", "Yassine", "Adnane").forEach(name -> {
+            List.of("computer", "phone", "printer").forEach(name -> {
                 Product product = Product.builder()
                         .name(name)
                         .price(100 + Math.random() * 900)
