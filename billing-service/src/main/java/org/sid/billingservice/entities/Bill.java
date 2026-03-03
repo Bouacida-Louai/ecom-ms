@@ -11,10 +11,10 @@ import java.util.List;
 @Getter @Setter @AllArgsConstructor@NoArgsConstructor@Builder
 public class Bill {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue
     private Long id;
     private Date billingDate;
-    private Long customerID;
+    private Long customerId;
     @OneToMany(mappedBy = "bill")
     private List<ProductItem> productItems;
     @Transient

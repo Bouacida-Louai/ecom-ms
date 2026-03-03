@@ -20,6 +20,11 @@ MICROSERVICES CONFIG SUMMARY (ECOM-MS-APP)
 - eureka-service
   - port: 8761
 
+- bill-service
+  - port: 8086
+  - database: H2
+  - db name: billingdb
+
 
 2) TEMPORARY SETTINGS (NO EUREKA / NO CONFIG SERVER YET)
 --------------------------------------------------------
@@ -139,6 +144,19 @@ the gatway is gonna play 2 roles:
     }
 
     no need to define routes in application.yml, it will automatically discover services registered in Eureka and create routes based on service names and path patterns.
+
+
+
+
+
+???????????????
+to expose the id we add the RepositoryRestConfigurer
+RepositoryRestConfigurer.withConfig(config -> {
+    config.exposeIdsFor(Customer.class);       // fix 1: include "id" in response
+    config.useHalAsDefaultJsonMediaType(false); // fix 2: return plain JSON not HAL
+});
+
+
 
 ========================================================
 END
